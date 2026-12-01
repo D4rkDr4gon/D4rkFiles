@@ -10,7 +10,7 @@
 ├── manifest/links.tsv      Qué se enlaza dónde (lo usan install.sh y el doctor)
 ├── config/                 Configs de cada app → ~/.config/<app>
 ├── home/zsh/               zshrc + módulos → ~/.zshrc
-├── system/                 Lo que requiere root o systemd: sddm/, sessions/, systemd-user/
+├── system/                 Lo que requiere root o systemd: sddm/, sessions/, systemd-user/, networkmanager/
 ├── scripts/                Herramientas (theme-switch, doctor, update, lock-screen…)
 │   ├── lib/                env.sh (entorno) y theme.sh (motor de temas)
 │   └── wayland/            wayvnc-toggle, notif-jump (click del medio en notificaciones)

@@ -1,0 +1,12 @@
+# lab-ip-guard — IPs de tu red propia que el DHCP de una red ajena no te puede dar.
+# Se instala en /etc/NetworkManager/lab-ip-guard.conf (scripts/install-lab-ip-guard.sh); tras editarlo, volvé a instalarlo.
+# Sin `subnet` y `reserved` el dispatcher no hace nada.
+#
+# subnet:   los tres primeros octetos de tu red (solo se mira cuando la red actual es /24 y coincide)
+# reserved: últimos octetos que no querés recibir, sueltos o en rangos (ej. el router y tus servidores)
+# pick:     de dónde elegir una IP libre cuando hay choque
+#
+# Ejemplo: tu red es 192.168.1.0/24, el router es .1 y tus servidores van de .10 a .49
+#subnet=192.168.1
+#reserved=1 10-49
+#pick=200-250

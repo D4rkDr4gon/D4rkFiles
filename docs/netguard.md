@@ -42,6 +42,38 @@ Lo que baja la protección lo autentica netguard (agente de polkit: huella o con
 Bluetooth (Settings) y USB (`scripts/usbguard-notify.py`) usan `netguard gate`: en una red insegura piden huella o
 contraseña antes de conectar o permitir un dispositivo; en una segura, o sin netguard, dejan pasar.
 
+## IP fuera del rango de tu red propia (lab-ip-guard)
+
+Si llegás a tu red de casa o a un laboratorio (ej. `192.168.1.0/24`) desde afuera por una VPN que publica esa subred
+(Tailscale con `--accept-routes`, WireGuard…), hay un choque posible: muchas redes ajenas usan el mismo rango. Si su DHCP
+te da una IP que en tu red es de un servidor (ej. la `.13`), esa IP pasa a ser tuya y el servidor se vuelve inalcanzable
+(la tabla `local` gana sobre la de la VPN).
+
+`system/networkmanager/lab-ip-guard` es un dispatcher de NetworkManager que lo evita. Corre al levantar una conexión
+física (Wi-Fi o cable), al reaplicarla (`reapply`, que es lo que hace netguard al aplicar una zona) o al renovar el DHCP.
+Si la IP cae en `reserved`, elige una libre de `pick` (probada con `arping -D` sobre el enlace, no por el túnel) y la pone
+con `nmcli device modify`. El cambio vale solo en runtime: al reconectar vuelve el DHCP normal. No toca VPNs ni túneles,
+ni redes que no sean /24 del mismo rango. Corre en segundo plano y deja log en el journal
+(`journalctl -t lab-ip-guard`). **Sin config no hace nada.**
+
+Config en `/etc/NetworkManager/lab-ip-guard.conf` (plantilla: [`lab-ip-guard.conf.example`](../system/networkmanager/lab-ip-guard.conf.example)):
+
+```
+subnet=192.168.1        # los tres primeros octetos de tu red
+reserved=1 10-49        # últimos octetos que no querés recibir (router, servidores…)
+pick=200-250            # de dónde elegir una libre cuando hay choque
+```
+
+```bash
+scripts/install-lab-ip-guard.sh            # instala el dispatcher (y la plantilla del conf si no existe)
+sudoedit /etc/NetworkManager/lab-ip-guard.conf
+scripts/install-lab-ip-guard.sh --check wlan0   # aplicarlo ya, sin reconectar
+scripts/install-lab-ip-guard.sh --remove        # sacarlo
+```
+
+NetworkManager exige que los dispatchers sean de root, así que se **copia** (no se enlaza): tras editar el script o el
+conf, volvé a instalarlo. Requiere `arping` (paquete `iputils`).
+
 ## Apagado de emergencia
 
 ```bash

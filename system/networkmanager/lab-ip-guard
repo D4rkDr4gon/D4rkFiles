@@ -1,0 +1,90 @@
+#!/bin/bash
+# lab-ip-guard — dispatcher de NetworkManager: que el DHCP de una red ajena no te dé una IP de tu red propia.
+#
+# Caso de uso: tenés un laboratorio o una red de casa (ej. 192.168.1.0/24) a la que llegás desde afuera por una VPN que
+# publica esa subred (Tailscale, WireGuard…). Muchas redes ajenas usan el mismo rango: si su DHCP te da una IP que en tu
+# red es de un servidor (ej. la .13), esa IP pasa a ser tuya (tabla local) y ese servidor se vuelve inalcanzable.
+# Acá, al levantar una conexión física, reaplicarla o renovar el DHCP, si la IP cae en `reserved` se elige una libre de
+# `pick` (probada con arping -D sobre el enlace, no por el túnel) y se aplica con `nmcli device modify`: solo en runtime,
+# al reconectar vuelve el DHCP normal.
+#
+# Sin config (o sin `subnet` y `reserved`) no hace nada. Config: /etc/NetworkManager/lab-ip-guard.conf
+# (plantilla: lab-ip-guard.conf.example). Se instala con scripts/install-lab-ip-guard.sh.
+# A mano, para probarlo ya: `sudo /etc/NetworkManager/dispatcher.d/50-lab-ip-guard wlan0 check`.
+# Requiere NetworkManager, arping (iputils) y util-linux. Doc: docs/netguard.md ("IP fuera del rango de tu red propia").
+set -u
+IFACE="${1:-}" ACTION="${2:-}"
+CONF="${LAB_IP_GUARD_CONF:-/etc/NetworkManager/lab-ip-guard.conf}"  # la variable es solo para pruebas
+case "$ACTION" in up|dhcp4-change|reapply|check) ;; *) exit 0 ;; esac
+[ -n "$IFACE" ] || exit 0
+
+log() { logger -t lab-ip-guard -- "$*"; [ "$ACTION" = check ] && echo "$*"; return 0; }
+
+SUBNET="" RESERVED="" PICK="200-250"
+if [ -r "$CONF" ]; then
+    while IFS='=' read -r k v; do
+        v="${v%%#*}"; read -r v <<<"$v"
+        case "$k" in
+            subnet)   [[ $v =~ ^[0-9]{1,3}\.[0-9]{1,3}\.[0-9]{1,3}$ ]] && SUBNET=$v ;;
+            reserved) [[ $v =~ ^[0-9]+(-[0-9]+)?(\ +[0-9]+(-[0-9]+)?)*$ ]] && RESERVED=$v ;;
+            pick)     [[ $v =~ ^[0-9]+-[0-9]+$ ]] && PICK=$v ;;
+        esac
+    done < <(grep -E '^[a-z]+=' "$CONF")
+fi
+# Sin subnet y reserved el guard no sabe qué cuidar: no hace nada
+[ -n "$SUBNET" ] && [ -n "$RESERVED" ] || exit 0
+
+reserved() {  # reserved <n>: ¿el último octeto n es de tu red propia?
+    local n=$1 t
+    for t in $RESERVED; do
+        if [[ $t == *-* ]]; then (( n >= ${t%-*} && n <= ${t#*-} )) && return 0
+        else (( n == t )) && return 0; fi
+    done
+    return 1
+}
+
+guard() {
+    case "$(nmcli -g GENERAL.TYPE device show "$IFACE" 2>/dev/null)" in wifi|ethernet) ;; *) return 0 ;; esac
+    local addr gw dns ip host n
+    # `reapply` (lo dispara netguard al aplicar la zona y reinicia el DHCP): el lease llega después del
+    # evento, hay que esperarlo; sin esto la IP reservada volvía a quedar puesta
+    for n in $(seq 1 20); do
+        addr="$(nmcli -g IP4.ADDRESS device show "$IFACE" 2>/dev/null)"; addr="${addr%% | *}"
+        [ -n "$addr" ] || [ "$ACTION" != reapply ] && break
+        sleep 0.5
+    done
+    gw="$(nmcli -g IP4.GATEWAY device show "$IFACE" 2>/dev/null)"
+    dns="$(nmcli -g IP4.DNS device show "$IFACE" 2>/dev/null | tr -d ' ' | tr '|' ',')"
+    [[ $addr == */24 ]] || return 0
+    ip="${addr%/*}"
+    [ "${ip%.*}" = "$SUBNET" ] || return 0
+    host="${ip##*.}"
+    reserved "$host" || { log "$IFACE: $ip is outside the reserved range, nothing to do"; return 0; }
+
+    local lo="${PICK%-*}" hi="${PICK#*-}" c cand new="" tries=0
+    for c in $(seq "$lo" "$hi" | shuf); do
+        (( c >= 2 && c <= 254 )) || continue
+        reserved "$c" && continue
+        cand="$SUBNET.$c"
+        [ "$cand" = "$gw" ] && continue
+        (( tries++ >= 8 )) && break
+        # -D: detección de duplicados; sale 0 si nadie contestó en el enlace (la IP está libre)
+        if arping -D -q -c 2 -w 3 -I "$IFACE" "$cand"; then new="$cand"; break; fi
+    done
+    if [ -z "$new" ]; then log "$IFACE: got reserved IP $ip and found no free address in $SUBNET.$PICK"; return 1; fi
+
+    local args=(ipv4.method manual ipv4.addresses "$new/24")
+    [ -n "$gw" ] && args+=(ipv4.gateway "$gw")
+    [ -n "$dns" ] && args+=(ipv4.dns "$dns")
+    if nmcli device modify "$IFACE" "${args[@]}" >/dev/null; then
+        log "$IFACE: DHCP gave reserved IP $ip, now using $new (runtime only, DHCP again on reconnect)"
+    else
+        log "$IFACE: could not switch $ip to $new"; return 1
+    fi
+}
+
+run() { exec 9>"${LAB_IP_GUARD_RUN:-/run}/lab-ip-guard.$IFACE.lock"; flock -n 9 || exit 0; guard; }
+
+if [ "$ACTION" = check ]; then run
+else (run) </dev/null >/dev/null 2>&1 & disown  # sin bloquear al dispatcher (arping tarda unos segundos)
+fi

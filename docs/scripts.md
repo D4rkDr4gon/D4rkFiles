@@ -17,6 +17,7 @@
 | `scripts/install-netguard.sh` | Instala [netguard](netguard.md) (opcional) en su versión fijada: `git` + `makepkg`; `--setup` lo configura |
 | `scripts/proton-backup.sh` | Backup incremental en Proton Drive: Settings → Backup ([customization.md](customization.md#backup-en-proton-drive)) |
 | `scripts/restic-backup.sh` | Backup con restic a tu propio repositorio: Settings → Backup → Restic ([restic-backup.md](restic-backup.md)) |
+| `scripts/install-lab-ip-guard.sh` | Instala el dispatcher de NetworkManager `system/networkmanager/lab-ip-guard` (evita que un DHCP ajeno te dé una IP de tu red propia; [netguard.md](netguard.md#ip-fuera-del-rango-de-tu-red-propia-lab-ip-guard)) |
 | `scripts/webapps.sh` | Webapps con firefoxpwa ([customization.md](customization.md#webapps)) |
 | `scripts/mode-switch.sh` | Aplica un modo de escritorio; sin argumentos, menú con `scripts/dmenu.sh` ([customization.md](customization.md#modos-de-escritorio)) |
 | `scripts/dmenu.sh` | Menú genérico para scripts: opciones por stdin, la elegida por stdout, en la TUI del lanzador (`-p`, `--placeholder`, `--no-custom`, `--index`) |
