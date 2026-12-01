@@ -25,7 +25,7 @@ cd D4rkFiles
 Después de reiniciar la sesión:
 
 ```bash
-theme                          # lista los 17 temas
+theme                          # lista los 18 temas
 theme nord                     # aplica uno
 scripts/dotfiles-doctor.sh     # verifica la instalación
 ```

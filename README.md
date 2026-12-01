@@ -65,7 +65,7 @@ Es idempotente y **no borra nada**: lo que reemplaza queda en
 ## Primeros pasos
 
 ```bash
-theme                 # lista los 17 temas
+theme                 # lista los 18 temas
 theme nord            # aplica uno
 scripts/dotfiles-doctor.sh   # verifica la instalación
 ```

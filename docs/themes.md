@@ -133,6 +133,7 @@ guarda en `~/.config/dotfiles/themes/<id>/` con un `preview.png` (el wallpaper c
 | `catppuccin-mocha` | CATPPUCCIN MOCHA | `#89b4fa` | `#1e1e2e` | InputMonoNarrow Nerd Font | Papirus-Dark |
 | `chill-lofi` | CHILL LOFI | `#c9d3a8` | `#28181b` | InputMono Nerd Font | Papirus-Light |
 | `ciberpunk` | CIBERPUNK | `#ff2a6d` | `#0d0f1a` | InputMonoCompressed Nerd Font | HighContrast |
+| `cityscape-cyber` | CITYSCAPE CYBER | `#eebd89` | `#1c2021` | InputMonoCondensed Nerd Font | breeze-dark |
 | `data-center` | DATA CENTER | `#04f9a9` | `#0a1517` | InputMonoCondensed Nerd Font | breeze-dark |
 | `everforest` | EVERFOREST | `#a7c080` | `#2d353b` | InputMono Nerd Font | Papirus-Dark |
 | `gray-terminal` | GRAY TERMINAL | `#808080` | `#0d0d0d` | Hack Nerd Font | HighContrast |
