@@ -36,6 +36,7 @@
 
 # --- Tablet como monitor (Settings → Displays, scripts/wayland/wayvnc-toggle.sh) ---
 #VNC_RES=1920x1080                 # resolución del monitor virtual; más chica = más fluida por Wi-Fi
+#VNC_POS=auto-right                # dónde va el monitor virtual: auto-right|auto-left|auto-up|auto-down o fijo (ej. 320x1080)
 #VNC_PORT=5900                     # Settings lo abre en firewalld solo a tu LAN mientras está prendida
 
 # --- Gestor de gastos (Super+G) ---

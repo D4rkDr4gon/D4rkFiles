@@ -7,7 +7,7 @@
 #   wayvnc-toggle.sh init  -> crea ~/.config/dotfiles/wayvnc/config con usuario,
 #                              password aleatoria y certificado TLS (una sola vez)
 #   wayvnc-toggle.sh on    -> crea un output headless virtual extendido,
-#                              lo pone a la derecha de los monitores físicos,
+#                              lo posiciona (VNC_POS; por defecto a la derecha de los monitores físicos),
 #                              arranca wayvnc bindeado a la IP de la LAN
 #   wayvnc-toggle.sh off   -> mata wayvnc y destruye el output headless
 #   wayvnc-toggle.sh status
@@ -16,6 +16,8 @@
 #
 # Variables (opcionales, ej. en ~/.config/dotfiles/user.conf):
 #   VNC_RES=1920x1080   resolución del monitor virtual (ajustala a tu tablet)
+#   VNC_POS=auto-right  posición del monitor virtual: auto-right, auto-left, auto-up,
+#                       auto-down o coordenadas fijas (ej. 320x1080 = debajo de la laptop)
 #   VNC_PORT=5900
 # =============================================================================
 set -u
@@ -29,6 +31,7 @@ LOGFILE="${XDG_STATE_HOME:-$HOME/.local/state}/dotfiles/wayvnc.log"
 OUTPUT_NAME="HEADLESS-1"   # nombre lógico que asigna Hyprland al crear el headless
 RES="${VNC_RES:-1920x1080}"
 PORT="${VNC_PORT:-5900}"
+POS="${VNC_POS:-auto-right}"
 mkdir -p "$(dirname "$LOGFILE")"
 
 get_lan_ip() {
@@ -97,9 +100,9 @@ start() {
         hyprctl output create headless "$OUTPUT_NAME" >/dev/null
         sleep 0.5
     fi
-    # Setear resolución y posicionarlo a la derecha de los monitores existentes
+    # Setear resolución y posición (por defecto a la derecha de los monitores existentes)
     # Hyprland >= 0.57: los monitores se configuran en Lua (keyword ya no existe)
-    hyprctl eval "hl.monitor({ output = \"$OUTPUT_NAME\", mode = \"$RES@60\", position = \"auto-right\", scale = 1 })" >/dev/null
+    hyprctl eval "hl.monitor({ output = \"$OUTPUT_NAME\", mode = \"$RES@60\", position = \"$POS\", scale = 1 })" >/dev/null
 
     echo "Iniciando wayvnc en $ip:$PORT (output $OUTPUT_NAME)..."
     nohup wayvnc -C "$CONFIG" -o "$OUTPUT_NAME" "$ip" "$PORT" \

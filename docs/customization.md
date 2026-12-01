@@ -20,7 +20,7 @@ Lo leen los scripts, zsh y Hyprland. Todo es opcional: lo que falta se autodetec
 | `EXTRA_WALLPAPER_DIRS` | Carpetas extra de wallpapers (separadas por `:`) | — |
 | `EXTRA_REPO_DIRS` | Carpetas extra donde Settings → Repositories busca clones de git (separadas por `:`; `~` siempre) | — |
 | `VPN_PROFILE` | Conexión de NetworkManager para los alias `vpnup`/`vpndown` | — |
-| `VNC_RES`, `VNC_PORT` | Monitor virtual de `wayvnc-toggle` | `1920x1080`, `5900` |
+| `VNC_RES`, `VNC_POS`, `VNC_PORT` | Monitor virtual de `wayvnc-toggle` (resolución, posición, puerto) | `1920x1080`, `auto-right`, `5900` |
 | `EXPENSES_CURRENCY` | Moneda principal del [gestor de gastos](#gestor-de-gastos) | la del locale (`LC_MONETARY`) o `USD` |
 | `EXPENSES_RATES` | Monedas que el gestor de gastos cotiza de internet (separadas por `,`) | `USD,EUR` |
 
