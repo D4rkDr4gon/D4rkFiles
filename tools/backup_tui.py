@@ -4,8 +4,10 @@ backup_tui.py — TUI del backup en Proton Drive (Settings → BACKUP).
 
 Muestra cada carpeta de ~/.config/dotfiles/proton-backup.conf con su estado en vivo
 (barra de avance, velocidad, tiempo restante, última subida) y permite
-lanzar/cancelar la subida, agregar/editar/quitar carpetas e iniciar sesión
-en Proton. La subida la hace scripts/proton-backup.sh en segundo plano
+lanzar/cancelar la subida, bajar a mano una carpeta desde Proton (D: descarga
+a un stage, se revisa y se aplica; lo pisado va a la papelera local),
+agregar/editar/quitar carpetas e iniciar sesión en Proton. La subida la hace
+scripts/proton-backup.sh en segundo plano
 (sigue aunque se cierre la ventana); esta TUI solo lee su estado en
 ~/.local/state/proton-backup y lo llama con start/cancel.
 
@@ -43,7 +45,8 @@ BACKUP = DOTFILES / "scripts" / "proton-backup.sh"
 DEFAULT_ICON = "󰉋"
 DEFAULT_EXCL = ".git node_modules"
 REMOTE_BASE = "/my-files/Backups"
-ACTIVE = {"scanning", "staging", "uploading", "cleaning"}
+ACTIVE = {"scanning", "staging", "uploading", "cleaning", "downloading", "planning", "applying"}
+TRANSFER = {"uploading", "downloading"}
 
 
 @dataclass
@@ -111,6 +114,32 @@ def backup(*args: str) -> None:
     subprocess.run(["bash", str(BACKUP), *args], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
 
 
+def verb_for(state: str) -> str:
+    return {"downloading": "downloading", "planning": "downloading", "applying": "applying"}.get(state, "uploading")
+
+
+def pending(st: dict) -> str:
+    return (f"{st.get('pull_new', 0)} new · {st.get('pull_changed', 0)} changed · "
+            f"{st.get('pull_removed', 0)} to remove")
+
+
+def apply_message(f: Folder, st: dict) -> str:
+    """Texto de la confirmación de aplicar una descarga (TUI y GUI)."""
+    msg = (f"{f.local} will match Proton Drive ({f.remote}):\n\n"
+           f"  {st.get('pull_new', 0)} new files\n"
+           f"  {st.get('pull_changed', 0)} local files overwritten\n"
+           f"  {st.get('pull_removed', 0)} local files removed (not in Proton Drive)\n\n"
+           f"Overwritten and removed files go to the local trash:\n{STATE / 'trash' / f.id}\n"
+           f"Excluded paths ({f.excl or 'none'}) are left alone.")
+    try:
+        live = Path(f.local).resolve() == DOTFILES.resolve()
+    except OSError:
+        live = False
+    if live:
+        msg += "\n\n⚠ This is the dotfiles repo: it is symlinked into ~/.config,\nso the changes apply to the running system."
+    return msg + "\n\nApply?"
+
+
 def slug(s: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", s.lower()).strip("-") or "folder"
 
@@ -132,6 +161,7 @@ class BackupView(DView):
 
     BINDINGS = [
         Binding("u", "upload_all", "update all"),
+        Binding("D", "download", "download"),
         Binding("x", "cancel", "cancel"),
         Binding("a", "add", "add"),
         Binding("e", "edit", "edit"),
@@ -175,7 +205,7 @@ class BackupView(DView):
         ok, warn, err, muted = THEME["status_ok"], THEME["status_warn"], THEME["status_error"], THEME["muted"]
         name = Text(f"{f.icon or DEFAULT_ICON}  {f.name}")
         extra = Text("")
-        if state == "uploading" and pr.get("pct"):
+        if state in TRANSFER and pr.get("pct"):
             pct = int(pr.get("pct", 0))
             s = bar(pct, 12)
             s.append(f" {pct:3d}%", style="bold")
@@ -185,6 +215,9 @@ class BackupView(DView):
             s = Text(f"󰑐  {msg}", style=warn)
         elif state == "queued":
             s = Text("⋯  queued", style=muted)
+        elif state == "review":
+            s = Text("⇣  ready to apply", style=warn)
+            extra = Text(pending(st), style=warn)
         elif state == "ok":
             s = Text("✓  up to date", style=ok)
             extra = Text(msg, style=muted)
@@ -252,7 +285,8 @@ class BackupView(DView):
             n = len(self.folders)
             cur = next(((i, f) for i, f in enumerate(self.folders, 1)
                         if self.status(f.id)[0].get("state") in ACTIVE), None)
-            panel.border_subtitle = f" uploading {cur[1].name} ({cur[0]}/{n}) " if cur else " preparing "
+            verb = verb_for(self.status(cur[1].id)[0].get("state", "")) if cur else ""
+            panel.border_subtitle = f" {verb} {cur[1].name} ({cur[0]}/{n}) " if cur else " preparing "
         else:
             lasts = [self.status(f.id)[0].get("last_ok") for f in self.folders]
             if not self.folders:
@@ -270,6 +304,7 @@ class BackupView(DView):
 
     def on_data_table_row_highlighted(self, _event) -> None:
         self.update_detail()
+        self.update_hints()
 
     def update_detail(self) -> None:
         info = self.query_one("#info", Static)
@@ -296,13 +331,24 @@ class BackupView(DView):
             row("Last", "never")
         if st.get("msg"):
             row("Result", st["msg"], THEME["status_error"] if st.get("state") == "error" else "")
-        if st.get("state") == "uploading" and pr:
-            row("Uploading", f"{pr.get('current', '')} · {pr.get('files_done', 0)} files done")
+        if st.get("state") in TRANSFER and pr:
+            row(st["state"].capitalize(), f"{pr.get('current', '')} · {pr.get('files_done', 0)} files done")
+        if st.get("state") == "review":
+            row("Pending", pending(st), THEME["status_warn"])
+            row("Trash", str(STATE / "trash" / f.id))
         info.update(t)
 
     def hints(self) -> list[tuple[str, str]]:
-        hints = [("x", "cancel upload")] if running() else [("enter", "upload"), ("u", "update all")]
-        return hints + [("a", "add"), ("e", "edit"), ("d", "remove"), ("l", "log"), ("L", "login"), ("q", "quit")]
+        f = self.current()
+        review = bool(f) and self.status(f.id)[0].get("state") == "review"
+        if running():
+            hints = [("x", "cancel")]
+        elif review:
+            hints = [("D", "apply download"), ("x", "discard download"), ("enter", "upload")]
+        else:
+            hints = [("enter", "upload"), ("u", "update all"), ("D", "download")]
+        return (hints + [("a", "add"), ("e", "edit"), ("d", "remove"), ("l", "log"), ("L", "login")]
+                + [("q", "quit")])
 
     # ── acciones ──
 
@@ -318,7 +364,7 @@ class BackupView(DView):
 
     def busy(self) -> bool:
         if running():
-            self.app.notify_err("An upload is in progress: wait for it to finish or cancel it with x")
+            self.app.notify_err("A transfer is in progress: wait for it to finish or cancel it with x")
             return True
         return False
 
@@ -335,18 +381,52 @@ class BackupView(DView):
             self.app.notify_ok("Uploading all folders")
             self.refresh_data()
 
+    def action_download(self) -> None:
+        """Primer D: baja a un stage (no toca nada local). Con la descarga lista, D la aplica."""
+        f = self.current()
+        if not f or self.busy():
+            return
+        st = self.status(f.id)[0]
+        if st.get("state") != "review":
+            backup("download", f.id)
+            self.app.notify_ok(f"Downloading {f.name}: nothing local changes until you apply it")
+            self.refresh_data()
+            return
+
+        def done(yes: bool) -> None:
+            if yes:
+                backup("apply", f.id)
+                self.app.notify_ok(f"Applying the download to {f.name}")
+                self.refresh_data()
+
+        self.app.push_screen(ConfirmModal("Apply download", apply_message(f, st)), done)
+
+    def discard(self, f: Folder) -> None:
+        def done(yes: bool) -> None:
+            if yes:
+                backup("discard", f.id)
+                self.app.notify_ok("Download discarded")
+                self.refresh_data()
+
+        self.app.push_screen(ConfirmModal("Discard download",
+                                          f"The download of {f.name} is deleted; nothing local\n"
+                                          f"was changed. Discard?"), done)
+
     def action_cancel(self) -> None:
         if not running():
+            f = self.current()
+            if f and self.status(f.id)[0].get("state") == "review":
+                self.discard(f)
             return
 
         def done(yes: bool) -> None:
             if yes:
                 backup("cancel")
-                self.app.notify_ok("Upload cancelled")
+                self.app.notify_ok("Cancelled")
 
-        self.app.push_screen(ConfirmModal("Cancel upload",
-                                          "What's already uploaded stays in Proton Drive; next time\n"
-                                          "it resumes from what was missing. Cancel?"), done)
+        self.app.push_screen(ConfirmModal("Cancel transfer",
+                                          "An upload keeps what's already in Proton Drive and resumes\n"
+                                          "next time; a download is thrown away. Cancel?"), done)
 
     def validator(self, me: str = ""):
         def check(v: dict) -> Optional[str]:

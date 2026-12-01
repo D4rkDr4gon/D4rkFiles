@@ -268,20 +268,33 @@ agregan con `a` en la TUI. Por defecto no hay ninguna.
   modificado** a un stage y lo sube con `-d merge -f create-new-revision` (un archivo modificado queda como nueva revisión). Lo
   que borraste en local va a la **papelera** de Proton (30 días). Las exclusiones se aplican en el stage (el CLI no las tiene);
   un patrón con `/` es relativo a la raíz de la carpeta, si no se compara contra el nombre (`.git`). Los symlinks no se suben.
-- **Segundo plano**: corre con `setsid`, sigue aunque cierres la TUI y avisa con `notify-send`. Hay un lock: una subida a la vez.
+- **Segundo plano**: corre con `setsid`, sigue aunque cierres la TUI y avisa con `notify-send`. Hay un lock: una transferencia (subida o descarga) a la vez.
 - **Avance**: el CLI solo dibuja su barra con una terminal, así que corre bajo `script` y un parser en `gawk` calcula bytes,
   velocidad y tiempo restante.
-- **Estado**: `~/.local/state/dotfiles/proton-backup/` (manifiestos, avance, logs). `PROTON_BACKUP_CONF` / `PROTON_BACKUP_STATE`
+- **Estado**: `~/.local/state/dotfiles/proton-backup/` (manifiestos, avance, logs, descargas pendientes en `pull/` y papelera local en `trash/`). `PROTON_BACKUP_CONF` / `PROTON_BACKUP_STATE`
   apuntan a otras rutas.
+- **Descarga (Proton → local)**: el espejo inverso de la subida, **solo manual** y de a una carpeta; deja la local igual a la de
+  Proton Drive. Va en dos pasos para ver qué cambia antes de tocar nada:
+  1. `D` baja la carpeta remota entera (no es incremental) a `pull/<id>` y arma un plan (`<id>.plan`: nuevos, distintos y
+     locales que no están en Proton). La carpeta queda en *ready to apply* con esos números. Una descarga con algún archivo
+     fallido, o de una carpeta remota vacía, se descarta (lo que faltara se tomaría como "sobra en local").
+  2. `D` otra vez aplica (con confirmación; si la carpeta es el propio repo de dotfiles avisa que cambia el sistema en vivo). El
+     plan se recalcula por si lo local cambió. Nuevos y distintos se reemplazan con `mv` (inode nuevo: un script en ejecución no
+     se rompe) y conservan los permisos locales; lo pisado y lo que sobra va a la **papelera local**
+     `trash/<id>/<fecha>/` (no se vacía sola); las **exclusiones** no se tocan. Al terminar reescribe el manifiesto, así que
+     el próximo upload no vuelve a subir lo bajado. Aplicar no se puede cancelar a mitad.
+
+  `x` con una descarga pendiente la descarta; subir esa carpeta también (quedaría vieja).
 
 | Tecla (en la TUI) | Acción |
 |---|---|
 | `enter` / `u` | Sube la carpeta seleccionada / todas |
-| `x` | Cancela la subida en curso (lo ya subido queda) |
+| `x` | Cancela la subida o descarga en curso (lo ya subido queda, lo bajado se descarta); sin nada en curso, descarta la descarga pendiente |
+| `D` | Descarga la carpeta desde Proton; con la descarga lista, la aplica (confirmación) |
 | `a` / `e` / `d` | Agrega / edita / deja de respaldar una carpeta (no borra nada en Proton) |
 | `l` / `L` | Log de la última subida / `proton-drive auth login` |
 
-Desde la terminal: `scripts/proton-backup.sh start|run [id...]|cancel|running`.
+Desde la terminal: `scripts/proton-backup.sh start|run [id...]|cancel|running|download <id>|apply <id>|discard <id>`.
 
 ## Skills y agentes de IA
 

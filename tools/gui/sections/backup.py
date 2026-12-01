@@ -1,9 +1,11 @@
-"""Backup (GUI): paridad con BackupView — carpetas de proton-backup/folders.conf con su estado en
+"""Backup (GUI): paridad con BackupView — carpetas de proton-backup.conf con su estado en
 vivo (subiendo con %, tamaño, velocidad y ETA; en cola; al día; error; cancelado), detalle (local,
 remota, exclusiones, última subida, resultado), actividad reciente de runner.log, subir una o todas,
-cancelar (con confirmación), agregar/editar/quitar carpetas con la validación de la TUI (editar
-local o remota borra el manifiesto para comparar todo de nuevo), log por carpeta e iniciar sesión
-en Proton Drive (en una kitty). Mientras sube, editar está bloqueado como en la TUI."""
+cancelar (con confirmación), bajar a mano desde Proton (descarga a un stage → aplicar con
+confirmación o descartar; lo pisado va a la papelera local), agregar/editar/quitar carpetas con la
+validación de la TUI (editar local o remota borra el manifiesto para comparar todo de nuevo), log
+por carpeta e iniciar sesión en Proton Drive (en una kitty). Mientras sube, editar está bloqueado
+como en la TUI."""
 
 from __future__ import annotations
 
@@ -73,7 +75,7 @@ def folder_row(f) -> dict:
     b = B()
     st, pr = b.kv(b.STATE / f"{f.id}.status"), b.kv(b.STATE / f"{f.id}.progress")
     state, msg = st.get("state", ""), st.get("msg", "")
-    if state == "uploading" and pr.get("pct"):
+    if state in b.TRANSFER and pr.get("pct"):
         right = f"{int(pr.get('pct', 0))}%"
         sub = f"{human(pr.get('done'))} of {human(pr.get('total'))} · {human(pr.get('speed'))}/s · {duration(pr.get('eta'))}"
         if pr.get("current"):
@@ -82,6 +84,8 @@ def folder_row(f) -> dict:
         right, sub = "working", msg
     elif state == "queued":
         right, sub = "queued", ""
+    elif state == "review":
+        right, sub = "⇣ ready to apply", f"Download ready: {b.pending(st)}"
     elif state == "error":
         right, sub = "✗ error", msg
     elif state == "cancelled":
@@ -93,7 +97,12 @@ def folder_row(f) -> dict:
             f"{st.get('last_files', '?')} files · {human(st.get('last_bytes'))}") if st.get("last_ok") else "never uploaded"
     detail = f"{f.local} → {f.remote} · excludes {f.excl or '—'} · {last}"
     run_ = b.running()
-    acts = [] if run_ else [L.action(f"one:{f.id}", "Upload"), L.action(f"edit:{f.id}", "Edit"), L.action(f"rm:{f.id}", "Remove", True)]
+    acts = []
+    if not run_:
+        acts = [L.action(f"one:{f.id}", "Upload")]
+        acts += ([L.action(f"apply:{f.id}", "Apply download", True), L.action(f"discard:{f.id}", "Discard download")]
+                 if state == "review" else [L.action(f"down:{f.id}", "Download")])
+        acts += [L.action(f"edit:{f.id}", "Edit"), L.action(f"rm:{f.id}", "Remove", True)]
     acts.append(L.action(f"log:{f.id}", "Log"))
     return L.item(f"one:{f.id}", f.name, sub=(sub + " · " if sub else "") + detail, right=right, glyph=f.icon or b.DEFAULT_ICON,
                   on=state == "ok" or (not state and bool(st.get("last_ok"))), actions=acts)
@@ -125,8 +134,10 @@ def get() -> dict:
     if run_:
         n = len(folders)
         cur = next(((i, f) for i, f in enumerate(folders, 1) if b.kv(b.STATE / f"{f.id}.status").get("state") in b.ACTIVE), None)
-        head = f"Uploading {cur[1].name} ({cur[0]}/{n})" if cur else "Preparing"
-        ctl = [L.button("cancel", head, "What's already uploaded stays in Proton Drive", "Cancel", danger=True)]
+        verb = b.verb_for(b.kv(b.STATE / f"{cur[1].id}.status").get("state", "")).capitalize() if cur else ""
+        head = f"{verb} {cur[1].name} ({cur[0]}/{n})" if cur else "Preparing"
+        ctl = [L.button("cancel", head, "An upload keeps what's already in Proton Drive; a download is thrown away",
+                        "Cancel", danger=True)]
     else:
         lasts = [b.kv(b.STATE / f"{f.id}.status").get("last_ok") for f in folders]
         head = ("No folders yet" if not folders else "Some folders are not backed up" if not all(lasts)
@@ -203,12 +214,29 @@ def act(key: str, text=None):
         if not b.running():
             return L.ok()
         if not L.yes(text):
-            return L.confirm("cancel", "Cancel upload", "What's already uploaded stays in Proton Drive; next time\n"
-                             "it resumes from what was missing. Cancel?", ok_label="Cancel upload")
+            return L.confirm("cancel", "Cancel transfer", "An upload keeps what's already in Proton Drive and resumes\n"
+                             "next time; a download is thrown away. Cancel?", ok_label="Cancel")
         b.backup("cancel")
-        return L.ok("Upload cancelled")
-    if b.running() and op in ("one", "all", "edit", "rm", "add", "addf", "editf"):
-        return L.fail("An upload is in progress: wait for it to finish or cancel it")
+        return L.ok("Cancelled")
+    if b.running() and op in ("one", "all", "edit", "rm", "add", "addf", "editf", "down", "apply", "discard"):
+        return L.fail("A transfer is in progress: wait for it to finish or cancel it")
+    if op == "down" and f:
+        b.backup("download", f.id)
+        return L.ok(f"Downloading {f.name}: nothing local changes until you apply it")
+    if op in ("apply", "discard") and f:
+        st = b.kv(b.STATE / f"{f.id}.status")
+        if st.get("state") != "review":
+            return L.fail("No download to apply: Download first")
+        if op == "discard":
+            if not L.yes(text):
+                return L.confirm(key, "Discard download", f"The download of {f.name} is deleted; nothing local\n"
+                                 "was changed. Discard?", ok_label="Discard")
+            b.backup("discard", f.id)
+            return L.ok("Download discarded")
+        if not L.yes(text):
+            return L.confirm(key, "Apply download", b.apply_message(f, st), ok_label="Apply")
+        b.backup("apply", f.id)
+        return L.ok(f"Applying the download to {f.name}")
     if op == "all":
         b.backup("start")
         return L.ok("Uploading all folders")
