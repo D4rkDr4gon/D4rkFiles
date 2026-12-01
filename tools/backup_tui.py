@@ -1,6 +1,9 @@
 #!/usr/bin/env python3
 """
-backup_tui.py — TUI del backup en Proton Drive (Settings → BACKUP).
+backup_tui.py — consola de backup (Settings → BACKUP): pestaña Proton Drive y
+pestaña Restic (restic a un repositorio propio; ver restic_pane.py).
+
+Pestaña Proton Drive:
 
 Muestra cada carpeta de ~/.config/dotfiles/proton-backup.conf con su estado en vivo
 (barra de avance, velocidad, tiempo restante, última subida) y permite
@@ -32,7 +35,9 @@ from dtui import (THEME, ConfirmModal, DView, Field, FormModal, Panel, Table, Te
 from rich.text import Text  # noqa: E402
 from textual.app import ComposeResult  # noqa: E402
 from textual.binding import Binding  # noqa: E402
-from textual.widgets import DataTable, Static  # noqa: E402
+from textual.widgets import ContentSwitcher, DataTable, Static  # noqa: E402
+
+from restic_pane import ResticView  # noqa: E402
 
 # Raíz del repo: DOTFILES_DIR si está exportado; si no, un nivel arriba de tools/
 DOTFILES = Path(os.environ.get("DOTFILES_DIR") or Path(__file__).resolve().parents[1])
@@ -146,10 +151,11 @@ def slug(s: str) -> str:
 
 # ── Vista ─────────────────────────────────────────────────
 
-class BackupView(DView):
-    """Carpetas + detalle + actividad. Se usa sola (BackupApp) o en Settings."""
+class ProtonView(DView):
+    """Carpetas + detalle + actividad de Proton Drive (pestaña 1 de BackupView)."""
 
     FOCUS = "#table"
+    extra_hints: list[tuple[str, str]] = []
     DEFAULT_CSS = css("""
     #folders { height: auto; max-height: 50%%; }
     #table { height: auto; max-height: 100%%; }
@@ -348,7 +354,7 @@ class BackupView(DView):
         else:
             hints = [("enter", "upload"), ("u", "update all"), ("D", "download")]
         return (hints + [("a", "add"), ("e", "edit"), ("d", "remove"), ("l", "log"), ("L", "login")]
-                + [("q", "quit")])
+                + self.extra_hints + [("q", "quit")])
 
     # ── acciones ──
 
@@ -553,6 +559,73 @@ class BackupView(DView):
             subprocess.run(["proton-drive", "auth", "login"])
             input("\nPress enter to go back...")
         self.refresh_data()
+
+
+# ── Consola con pestañas ──────────────────────────────────
+
+TABS = [("proton", "󰅧 Proton Drive", ProtonView), ("restic", "󰒋 Restic", ResticView)]
+TAB_HINT = [("1/2", "Proton/Restic")]
+
+
+class BackupView(DView):
+    """Consola de backup: una pestaña por destino (1/2, tab/shift+tab). Cada
+    pestaña es su propia DView con sus teclas; esta solo cambia de pestaña.
+    Se usa sola (BackupApp) o en Settings."""
+
+    FOCUS = "#table"
+    DEFAULT_CSS = css("""
+    #bk-tabs { height: 1; padding: 0 1; }
+    #bk-pages { height: 1fr; }
+    #bk-pages > DView { height: 1fr; }
+    """)
+
+    BINDINGS = [
+        Binding("1", "tab('proton')", "Proton Drive", show=False),
+        Binding("2", "tab('restic')", "Restic", show=False),
+        Binding("tab", "next_tab(1)", "next tab", show=False),
+        Binding("shift+tab", "next_tab(-1)", "previous tab", show=False),
+    ]
+
+    tab = "proton"
+
+    def compose(self) -> ComposeResult:
+        yield Static(id="bk-tabs")
+        with ContentSwitcher(initial=f"bk-{self.tab}", id="bk-pages"):
+            for key, _label, cls in TABS:
+                view = cls(id=f"bk-{key}")
+                view.extra_hints = TAB_HINT
+                yield view
+
+    def on_mount(self) -> None:
+        self.render_tabs()
+
+    def active(self) -> DView:
+        return self.query_one(f"#bk-{self.tab}", DView)
+
+    def render_tabs(self) -> None:
+        t = Text()
+        for i, (key, label, _cls) in enumerate(TABS, 1):
+            on = key == self.tab
+            t.append(f" {i} {label} ", style=f"bold reverse {THEME['primary']}" if on else THEME["muted"])
+            t.append("  ")
+        self.query_one("#bk-tabs", Static).update(t)
+
+    def action_tab(self, key: str) -> None:
+        self.tab = key
+        self.query_one("#bk-pages", ContentSwitcher).current = f"bk-{key}"
+        self.render_tabs()
+        view = self.active()
+        view.focus_first()
+        if hasattr(view, "refresh_data"):
+            view.refresh_data()
+        self.update_hints()
+
+    def action_next_tab(self, step: int) -> None:
+        keys = [k for k, _l, _c in TABS]
+        self.action_tab(keys[(keys.index(self.tab) + step) % len(keys)])
+
+    def hints(self) -> list[tuple[str, str]]:
+        return self.active().hints()
 
 
 def BackupApp() -> ViewApp:

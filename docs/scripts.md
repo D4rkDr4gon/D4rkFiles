@@ -16,6 +16,7 @@
 | `scripts/welcome.sh` | Notificación de bienvenida con tu nombre |
 | `scripts/install-netguard.sh` | Instala [netguard](netguard.md) (opcional) en su versión fijada: `git` + `makepkg`; `--setup` lo configura |
 | `scripts/proton-backup.sh` | Backup incremental en Proton Drive: Settings → Backup ([customization.md](customization.md#backup-en-proton-drive)) |
+| `scripts/restic-backup.sh` | Backup con restic a tu propio repositorio: Settings → Backup → Restic ([restic-backup.md](restic-backup.md)) |
 | `scripts/webapps.sh` | Webapps con firefoxpwa ([customization.md](customization.md#webapps)) |
 | `scripts/mode-switch.sh` | Aplica un modo de escritorio; sin argumentos, menú con `scripts/dmenu.sh` ([customization.md](customization.md#modos-de-escritorio)) |
 | `scripts/dmenu.sh` | Menú genérico para scripts: opciones por stdin, la elegida por stdout, en la TUI del lanzador (`-p`, `--placeholder`, `--no-custom`, `--index`) |
@@ -35,7 +36,8 @@
 | `tools/settings/settings_tui.py` | Settings (`Super+Shift+Space`, logo de la barra), con sus secciones en `tools/settings/sections/` ([settings.md](settings.md)) |
 | `tools/modes_tui.py` | Gestor de modos: Settings → Modes ([customization.md](customization.md#modos-de-escritorio)) |
 | `tools/webapps_tui.py` | Gestor de webapps: Settings → Webapps ([customization.md](customization.md#webapps)) |
-| `tools/backup_tui.py` | Backup en Proton Drive: Settings → Backup ([customization.md](customization.md#backup-en-proton-drive)) |
+| `tools/backup_tui.py` | Consola de Backup con pestañas (Proton Drive y Restic): Settings → Backup ([customization.md](customization.md#backup-en-proton-drive), [restic-backup.md](restic-backup.md)) |
+| `tools/restic_pane.py`, `tools/restic_lib.py` | Pestaña Restic de la consola de Backup y su lógica compartida con la GUI ([restic-backup.md](restic-backup.md)) |
 | `tools/clipboard_tui.py` | Historial del portapapeles (`Super+V`) con búsqueda y preview de imágenes |
 | `tools/expenses_tui.py` | Gestor de gastos (`Super+G`) y la sección Settings → Finances; base en `tools/expenses_db.py`, cotizaciones en `tools/expenses_rates.py`, import de Money Manager en `tools/expenses_import.py` ([customization.md](customization.md#gestor-de-gastos)) |
 | `tools/spotify_tui.py` | Reproductor de Spotify (`Super+Y`) y la sección Settings → Spotify; backend sin Textual en `tools/spotify_api.py` (`--autostart` lo corre el exec-once de Hyprland) ([customization.md](customization.md#spotify)) |

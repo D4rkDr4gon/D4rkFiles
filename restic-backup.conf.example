@@ -1,0 +1,25 @@
+# ~/.config/dotfiles/restic-backup.conf — backup con restic de scripts/restic-backup.sh (Settings → Backup → Restic).
+#
+# Lo escribe Settings al fijar el repositorio (R) y al agregar carpetas (a), o copiá este archivo. Vive FUERA del repo.
+# Requiere restic, jq y secret-tool (libsecret): sudo pacman -S restic jq libsecret
+# Las contraseñas NO van acá: se cargan desde Settings (L) y quedan en gnome-keyring.
+#
+# Repositorio: cualquier URL que restic entienda.
+#   repo=rest:https://mi-servidor.example/usuario/     # rest-server (HTTP; contraseña HTTP en el keyring)
+#   repo=sftp:usuario@mi-servidor:/srv/restic/mi-pc     # SFTP (clave SSH sin contraseña)
+#   repo=s3:https://s3.example.com/mi-bucket            # S3 / compatibles (credenciales AWS_* en el entorno)
+#   repo=/mnt/disco/restic                              # disco local o montaje
+# repo=
+#
+# Solo para repos rest: usuario HTTP (si la URL no lo trae).
+# rest_user=
+#
+# Carpetas: id|ícono|nombre|ruta local|exclusiones
+#   id           identificador fijo: es el --tag de sus snapshots y nombra su estado
+#                en ~/.local/state/dotfiles/restic-backup (no cambiarlo a mano)
+#   ícono        Nerd Font, opcional
+#   exclusiones  separadas por espacio; un patrón con / es relativo a la raíz
+#                de la carpeta, si no se compara contra el nombre (ej. .git)
+#
+# Ejemplo:
+# docs|󰈙|Documentos|/home/tu-usuario/Documents|.git node_modules

@@ -296,6 +296,8 @@ agregan con `a` en la TUI. Por defecto no hay ninguna.
 
 Desde la terminal: `scripts/proton-backup.sh start|run [id...]|cancel|running|download <id>|apply <id>|discard <id>`.
 
+La pestaña **Restic** de la misma consola (`2`) respalda a tu propio repositorio restic (rest-server, SFTP, S3 o disco local); guía en [restic-backup.md](restic-backup.md).
+
 ## Skills y agentes de IA
 
 Settings → **AI Agents** administra qué skills y agentes cargan Claude Code y opencode. Config en

@@ -5,7 +5,9 @@ cancelar (con confirmación), bajar a mano desde Proton (descarga a un stage →
 confirmación o descartar; lo pisado va a la papelera local), agregar/editar/quitar carpetas con la
 validación de la TUI (editar local o remota borra el manifiesto para comparar todo de nuevo), log
 por carpeta e iniciar sesión en Proton Drive (en una kitty). Mientras sube, editar está bloqueado
-como en la TUI."""
+como en la TUI.
+
+Dos pestañas como la TUI: Proton Drive (este módulo) y Restic (_restic.py, acciones con prefijo "r.")."""
 
 from __future__ import annotations
 
@@ -16,8 +18,10 @@ import time
 from pathlib import Path
 
 from . import _lib as L
+from . import _restic as RS
 
 UI: dict = {}
+TABS = [("proton", "Proton Drive"), ("restic", "Restic")]
 
 
 def B():
@@ -128,6 +132,17 @@ def activity(folders) -> list:
 
 
 def get() -> dict:
+    tab = UI.get("tab") if UI.get("tab") in dict(TABS) else "proton"
+    if tab == "restic":
+        groups, refresh = RS.groups(UI)
+        p = L.page("Backup", "Restic (repositorio propio)", groups, refresh=refresh)
+    else:
+        p = get_proton()
+    p.update(tabs=[{"key": k, "label": lbl} for k, lbl in TABS], tab=tab)
+    return p
+
+
+def get_proton() -> dict:
     b = B()
     folders = b.read_conf()
     run_ = b.running()
@@ -192,6 +207,8 @@ def normalize(v: dict) -> dict:
 
 
 def act(key: str, text=None):
+    if key.startswith("r."):
+        return RS.act(key, text, UI)
     b = B()
     op, _, arg = key.partition(":")
     folders = b.read_conf()
