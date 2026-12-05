@@ -349,6 +349,14 @@ Ejemplo de MCP remoto, gratis y sin autenticación: la documentación oficial de
 (`https://learn.microsoft.com/api/mcp`, Learn, Azure, Entra ID, Windows…), que se agrega con `a` o con
 `claude mcp add --transport http --scope user microsoft-learn https://learn.microsoft.com/api/mcp`.
 
+## Notificaciones push (ntfy)
+
+Si tenés un servidor [ntfy](https://ntfy.sh) (propio o `ntfy.sh`), Settings → Notifications → panel **ntfy**
+configura el cliente: servidor y token, topics, prioridad mínima por topic y cómo se traduce la prioridad a la
+urgencia de dunst. Tu config queda en `~/.config/dotfiles/ntfy.json` (sin secretos; ejemplo en
+[`ntfy.json.example`](../ntfy.json.example)) y el token solo en `~/.config/ntfy/client.yml` (600). Guía completa en
+[ntfy.md](ntfy.md).
+
 ## Teclas de las TUIs
 
 `~/.config/dotfiles/keymap.json` guarda las teclas de Settings y de las TUIs que reasignaste en

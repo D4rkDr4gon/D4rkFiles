@@ -1,0 +1,9 @@
+{
+  "host": "https://ntfy.example.com",
+  "urgency": "high",
+  "topics": [
+    {"topic": "homelab-alerts", "enabled": true, "min_priority": "min", "label": "Homelab"},
+    {"topic": "backups", "enabled": true, "min_priority": "default", "label": ""},
+    {"topic": "news", "enabled": false, "min_priority": "min", "label": ""}
+  ]
+}

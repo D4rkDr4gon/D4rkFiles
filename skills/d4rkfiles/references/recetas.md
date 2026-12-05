@@ -152,6 +152,18 @@ sobre una la reasigna (valida formato y choques; vacío = default). Se guardan e
 - **Sesión**: `config/hypr/scripts/hypr-session.py save|restore|status` (restore abre apps de verdad: probalo con un
   `hyprctl` falso).
 
+## Notificaciones push (ntfy)
+
+- Settings → Notifications → panel **ntfy** (`tab` hasta él). Requiere `ntfysh-bin` (AUR); la unidad
+  `ntfy-client.service` viene con el paquete.
+- Servidor y token: fila "Server & credentials". El token **nunca** se imprime ni se copia a `ntfy.json`; vive solo en
+  `~/.config/ntfy/client.yml` (600). No leas ese archivo con `cat`: `python3 tools/ntfy_conf.py status` da el estado sin
+  secretos.
+- Que las alertas se vean distintas: "Priority → urgency" en `high` (4–5 → `critical`). Reglas de dunst propias:
+  `appname = ntfy`, `category = ntfy.<prioridad>`.
+- Solo las alertas de un topic: `e` sobre el topic → "Minimum priority" (filtro `if: priority:` del cliente).
+- Probar sin tocar el cliente real: `NTFY_CONF`/`NTFY_CLIENT_YML` a copias y un `systemctl` falso en el `PATH`.
+
 ## Seguridad y firmware
 
 - `dotfiles-update audit` — CVEs de los paquetes instalados (`arch-audit`): los que se arreglan actualizando y los

@@ -88,6 +88,8 @@ Settings y el historial del portapapeles (`Mod+V`) también son TUIs
   de la conexión D-Bus que mandó la notificación (distingue webapps de FirefoxPWA, que notifican como `Firefox`) y,
   si no, por nombre de app con el log de `config/dunst/scripts/notif-record.sh` (regla `[notif_jump_record]`).
   Solo sirve con notificaciones que traen acción (navegadores, Discord, Telegram...); un `notify-send` pelado solo se cierra.
+  Los mensajes de **ntfy** (opcional, [ntfy.md](ntfy.md)) llegan con `appname = ntfy`, categoría `ntfy.<prioridad>` y
+  urgencia según la prioridad (`scripts/ntfy-notify.sh`): las alertas salen como `critical`.
 - **swayosd** — OSD de volumen y brillo (Wayland). No relee su CSS en caliente: el motor de
   temas reinicia el servidor. El OSD de Caps/Num lock es opcional: lo da `swayosd-libinput-backend` (servicio de
   sistema), que se prende desde Settings → Input → *Caps/Num lock OSD* (pide `sudo`).

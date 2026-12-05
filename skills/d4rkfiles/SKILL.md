@@ -1,6 +1,6 @@
 ---
 name: d4rkfiles
-description: Use when the user wants to customize, theme, fix, update or manage their Arch Linux desktop installed from the D4rkFiles dotfiles (Hyprland) - changing or creating themes (colors and shape: borders, gaps, blur, shadows, animations, fonts), wallpapers, keybindings (including the keys of the Settings TUI), monitors, workspaces count, night light, firewall, VPN/Tailscale, waybar, the launcher, kitty, dunst, zsh, packages, services, updates, security audits, firmware, diagnostics, backups, the Settings TUI and its sections, or the install itself. Knows the repo layout, the template/theme engine, the safe way to edit each component and how to reload it.
+description: Use when the user wants to customize, theme, fix, update or manage their Arch Linux desktop installed from the D4rkFiles dotfiles (Hyprland) - changing or creating themes (colors and shape: borders, gaps, blur, shadows, animations, fonts), wallpapers, keybindings (including the keys of the Settings TUI), monitors, workspaces count, night light, firewall, VPN/Tailscale, waybar, the launcher, kitty, dunst, push notifications (ntfy), zsh, packages, services, updates, security audits, firmware, diagnostics, backups, the Settings TUI and its sections, or the install itself. Knows the repo layout, the template/theme engine, the safe way to edit each component and how to reload it.
 ---
 
 # d4rkfiles — gestionar el rice de Arch
@@ -17,6 +17,7 @@ la documentación del repo; **leela bajo demanda, no la reescribas de memoria**.
 | Tu configuración de usuario | `~/.config/dotfiles/user.conf` |
 | Overrides de Hyprland (monitores, atajos propios) | `~/.config/dotfiles/hypr/*.conf` |
 | Lo que escribe Settings | `~/.config/dotfiles/hypr/settings.conf` (input, cursor), `autostart.conf`, `workspaces.conf` (cantidad de workspaces), `desktop-widgets.conf` (widgets de escritorio: cuáles, zona de cada uno, clima, agenda `.ics`, pomodoro, teléfono, red) |
+| Notificaciones push (ntfy, opcional) | `~/.config/dotfiles/ntfy.json` (servidor, topics, prioridad → urgencia; sin secretos) → Settings genera `~/.config/ntfy/client.yml` (600, ahí vive el token). Ver `docs/ntfy.md` |
 | Teclas reasignadas de Settings y las TUIs | `~/.config/dotfiles/keymap.json` (`{id: teclas}`, solo lo cambiado) |
 | Sesión de Hyprland y bloqueo por proximidad | `~/.config/dotfiles/session.conf`, `~/.config/dotfiles/phone.conf` |
 | Temas propios / copias editadas desde Settings | `~/.config/dotfiles/themes/<tema>/theme.json` |
@@ -24,7 +25,7 @@ la documentación del repo; **leela bajo demanda, no la reescribas de memoria**.
 | Alias/funciones propios de zsh | `~/.config/dotfiles/local.zsh` |
 | Tema activo, backups, logs | `~/.local/state/dotfiles/` |
 | Wallpapers propios | `~/.local/share/backgrounds/` |
-| Docs del repo | `~/.local/share/dotfiles/docs/` (`installation`, `customization`, `structure`, `themes`, `keybindings`, `components`, `scripts`, `security`, `troubleshooting`) |
+| Docs del repo | `~/.local/share/dotfiles/docs/` (`installation`, `customization`, `structure`, `themes`, `keybindings`, `components`, `scripts`, `security`, `troubleshooting`, `ntfy`, `restic-backup`, `netguard`) |
 
 Layout del repo: `config/<app>/` (→ `~/.config/<app>`), `home/zsh/`, `system/`, `scripts/`, `install/`,
 `manifest/links.tsv` (qué se enlaza dónde), `themes/`, `assets/`, `tools/`, `skills/`.

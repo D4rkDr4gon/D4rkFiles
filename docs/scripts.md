@@ -22,6 +22,7 @@
 | `scripts/mode-switch.sh` | Aplica un modo de escritorio; sin argumentos, menú con `scripts/dmenu.sh` ([customization.md](customization.md#modos-de-escritorio)) |
 | `scripts/dmenu.sh` | Menú genérico para scripts: opciones por stdin, la elegida por stdout, en la TUI del lanzador (`-p`, `--placeholder`, `--no-custom`, `--index`) |
 | `scripts/dnd.sh` | No molestar de dunst (drop-in `dunstrc.d/50-dnd.conf`); sin argumentos abre Settings → Notifications |
+| `scripts/ntfy-notify.sh` | Comando del cliente de ntfy por cada mensaje: `notify-send -a ntfy` con urgencia según la prioridad ([ntfy.md](ntfy.md)) |
 | `scripts/setup-sddm-theme.sh` | Instala el tema de login de SDDM |
 | `scripts/wayland/wayvnc-toggle.sh` | Monitor virtual por VNC |
 | `scripts/bluetooth-status.sh` | Ícono de estado de bluetooth (waybar) |
@@ -38,6 +39,7 @@
 | `tools/modes_tui.py` | Gestor de modos: Settings → Modes ([customization.md](customization.md#modos-de-escritorio)) |
 | `tools/webapps_tui.py` | Gestor de webapps: Settings → Webapps ([customization.md](customization.md#webapps)) |
 | `tools/backup_tui.py` | Consola de Backup con pestañas (Proton Drive y Restic): Settings → Backup ([customization.md](customization.md#backup-en-proton-drive), [restic-backup.md](restic-backup.md)) |
+| `tools/ntfy_conf.py` | Backend del panel ntfy de Settings → Notifications (TUI y GUI): genera `~/.config/ntfy/client.yml` desde `~/.config/dotfiles/ntfy.json` ([ntfy.md](ntfy.md)) |
 | `tools/restic_pane.py`, `tools/restic_lib.py` | Pestaña Restic de la consola de Backup y su lógica compartida con la GUI ([restic-backup.md](restic-backup.md)) |
 | `tools/clipboard_tui.py` | Historial del portapapeles (`Super+V`) con búsqueda y preview de imágenes |
 | `tools/expenses_tui.py` | Gestor de gastos (`Super+G`) y la sección Settings → Finances; base en `tools/expenses_db.py`, cotizaciones en `tools/expenses_rates.py`, import de Money Manager en `tools/expenses_import.py` ([customization.md](customization.md#gestor-de-gastos)) |

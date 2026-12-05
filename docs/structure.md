@@ -22,6 +22,7 @@
 ├── user.conf.example       Plantilla de tu configuración por usuario
 ├── modes.conf.example      Ejemplo de modos de escritorio
 ├── webapps.conf.example    Ejemplo de webapps
+├── ntfy.json.example       Ejemplo de la config del cliente de ntfy (notificaciones push)
 └── .github/workflows/      CI
 ```
 

@@ -10,6 +10,8 @@
 - [[Settings]]
 - [[Scripts]]
 - [[Zonas de red|Zonas-de-red]]
+- [[Backup con restic|Backup-con-restic]]
+- [[Notificaciones push|Notificaciones-push]]
 
 **Personalizar**
 - [[Personalización]]

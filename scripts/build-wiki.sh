@@ -27,6 +27,8 @@ declare -A PAGES=(
     [scripts]=Scripts
     [security]=Seguridad
     [netguard]=Zonas-de-red
+    [restic-backup]=Backup-con-restic
+    [ntfy]=Notificaciones-push
     [ai-skill]=Skill-de-IA
     [troubleshooting]=Problemas-frecuentes
 )

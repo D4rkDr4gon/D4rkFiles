@@ -9,6 +9,8 @@ rutas de usuario, nombres ni datos de una máquina concreta.
   autenticación (`.gitignore` bloquea `*.pem`, `*.key`, `*.ovpn`, `*.wg.conf`, `.env*`,
   `refresh_token`, `wayvnc/config`…).
 - Tu `user.conf`, `local.zsh` y overrides de Hyprland (viven en `~/.config/dotfiles/`).
+- Credenciales de ntfy: el token o la contraseña viven solo en `~/.config/ntfy/client.yml` (600, lo genera
+  Settings); `~/.config/dotfiles/ntfy.json` no tiene secretos y Settings nunca los muestra ([ntfy.md](ntfy.md)).
 - Estado de aplicaciones (bases de datos, sesiones, caches).
 - Archivos generados desde plantillas.
 

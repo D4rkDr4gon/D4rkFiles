@@ -74,6 +74,7 @@ from repos import ReposView  # noqa: E402
 from system import SystemView  # noqa: E402
 from workspaces import WorkspacesView  # noqa: E402
 from themeeditor import ThemeEditorView  # noqa: E402
+import ntfy_conf  # noqa: E402
 from rich.text import Text  # noqa: E402
 from textual import work  # noqa: E402
 from textual.app import ComposeResult  # noqa: E402
@@ -312,25 +313,33 @@ class BackgroundsView(DView):
 # ── Notifications ─────────────────────────────────────────
 
 class NotificationsView(DView):
-    """Historial de dunst + No Molestar (scripts/dnd.sh)."""
+    """Historial de dunst + No Molestar (scripts/dnd.sh) + cliente de ntfy (tools/ntfy_conf.py)."""
 
     FOCUS = "#history"
+    PANES = ("history", "dnd", "ntfy")
     DEFAULT_CSS = css("""
     #history-panel { height: 1fr; }
-    #dnd-panel { height: auto; max-height: 60%%; }
-    #dnd { height: auto; max-height: 100%%; }
+    #notif-bottom { height: auto; max-height: 62%%; }
+    #dnd-panel, #ntfy-panel { height: auto; max-height: 100%%; width: 1fr; }
+    #dnd, #ntfy { height: auto; max-height: 100%%; }
     """)
     BINDINGS = [
         Binding("tab", "switch", show=False),
-        Binding("shift+tab", "switch", show=False),
+        Binding("shift+tab", "switch(-1)", show=False),
         Binding("c", "clear", "clear all"),
+        Binding("a", "ntfy_add", show=False, description="ntfy: add a topic"),
+        Binding("e", "ntfy_edit", show=False, description="ntfy: edit the topic"),
+        Binding("d", "ntfy_delete", show=False, description="ntfy: delete the topic"),
+        Binding("r", "ntfy_recent", show=False, description="ntfy: recent messages of the topic"),
         Binding("j", "down", show=False),
         Binding("k", "up", show=False),
     ]
 
     def compose(self) -> ComposeResult:
         yield Panel(Table(id="history"), title="  Notifications", id="history-panel")
-        yield Panel(Table(id="dnd", show_header=False), title="󰂛  Do Not Disturb", id="dnd-panel")
+        with Horizontal(id="notif-bottom"):
+            yield Panel(Table(id="dnd", show_header=False), title="󰂛  Do Not Disturb", id="dnd-panel")
+            yield Panel(Table(id="ntfy", show_header=False), title="󰂚  ntfy", id="ntfy-panel")
 
     def on_mount(self) -> None:
         h = self.query_one("#history", Table)
@@ -338,8 +347,13 @@ class NotificationsView(DView):
         h.add_column("Summary", key="summary", width=40)
         h.add_column("Body", key="body", width=50)
         d = self.query_one("#dnd", Table)
-        d.add_column("", key="label", width=50)
+        d.add_column("", key="label", width=34)
         d.add_column("", key="extra", width=30)
+        nt = self.query_one("#ntfy", Table)
+        nt.add_column("", key="label", width=26)
+        nt.add_column("", key="extra", width=44)
+        self.ntfy: dict = {}
+        self.ntfy_health = (False, "checking…")
         self.reload()
 
     def reload(self) -> None:
@@ -365,6 +379,7 @@ class NotificationsView(DView):
         self.query_one("#history-panel").border_subtitle = (f" {len(self.items)} in history " if self.items
                                                             else " history is empty ")
         self.reload_dnd()
+        self.reload_ntfy()
 
     def reload_dnd(self) -> None:
         try:
@@ -399,16 +414,235 @@ class NotificationsView(DView):
         d.move_cursor(row=min(row, d.row_count - 1))
         self.query_one("#dnd-panel").border_subtitle = " on " if st["active"] else " off "
 
+    def pane(self) -> str:
+        f = self.app.focused
+        return f.id if isinstance(f, Table) and f.id in self.PANES else "history"
+
     def in_dnd(self) -> bool:
-        return self.app.focused is self.query_one("#dnd", Table)
+        return self.pane() == "dnd"
 
     def hints(self) -> list[tuple[str, str]]:
-        if self.in_dnd():
-            return [("enter", "select"), ("tab", "history"), ("q", "quit")]
+        if self.pane() == "dnd":
+            return [("enter", "select"), ("tab", "ntfy"), ("q", "quit")]
+        if self.pane() == "ntfy":
+            key = self.query_one("#ntfy", Table).selected_key() or ""
+            if key.startswith("t:"):
+                return [("enter", "on/off"), ("e", "edit"), ("r", "recent"), ("d", "delete"), ("a", "add"),
+                        ("tab", "history"), ("q", "quit")]
+            return [("enter", "select"), ("a", "add topic"), ("tab", "history"), ("q", "quit")]
         return [("enter", "read"), ("c", "clear all"), ("tab", "do not disturb"), ("q", "quit")]
 
-    def action_switch(self) -> None:
-        self.query_one("#history" if self.in_dnd() else "#dnd", Table).focus()
+    def action_switch(self, step: int = 1) -> None:
+        i = (self.PANES.index(self.pane()) + step) % len(self.PANES)
+        self.query_one(f"#{self.PANES[i]}", Table).focus()
+
+    def on_data_table_row_highlighted(self, event: DataTable.RowHighlighted) -> None:
+        if event.data_table.id == "ntfy":
+            self.update_hints()
+
+    # ── ntfy (backend: tools/ntfy_conf.py) ──
+
+    @work(thread=True, exclusive=True, group="ntfy")
+    def reload_ntfy(self, check_server: bool = True) -> None:
+        st = ntfy_conf.status()
+        health = ntfy_conf.health() if check_server else self.ntfy_health
+        self.app.call_from_thread(self.paint_ntfy, st, health)
+
+    def paint_ntfy(self, st: dict, health: tuple[bool, str]) -> None:
+        self.ntfy, self.ntfy_health = st, health
+        muted, ok, err = THEME["muted"], THEME["status_ok"], THEME["status_error"]
+        svc = st["service"]
+        rows: list = []
+        if not svc["installed"]:
+            rows.append(("svc", [Text("✗  ntfy is not installed", style=err), Text("AUR: ntfysh-bin", style=muted)]))
+        else:
+            rows.append(("svc", [Text("●  Client running" if svc["active"] else f"○  Client {svc['state']}",
+                                      style=f"bold {ok}" if svc["active"] else muted),
+                                 Text(("✓ server " if health[0] else "✗ server ") + health[1],
+                                      style=ok if health[0] else err)]))
+        auth = {"token": "token ••••", "user": "user + password", "none": "no auth"}[st["auth"]]
+        host = st["host"].split("://", 1)[-1] or "not set"
+        rows += [("server", ["󰒍  Server & credentials", Text(f"{host} · {auth}", style=muted)]),
+                 ("urgency", ["󰀦  Priority → urgency", Text(ntfy_conf.URGENCY_MODES[st["urgency"]], style=muted)]),
+                 ("preview", ["▶  Preview a priority…", Text("local popup, nothing is sent", style=muted)]),
+                 ("log", ["≡  Client log", Text("journalctl --user -u ntfy-client", style=muted)]),
+                 ("hdr:topics", [Text(f"Topics · {sum(t['enabled'] for t in st['topics'])}/{len(st['topics'])} on",
+                                      style=f"bold {THEME['primary']}"), ""])]
+        for t in st["topics"]:
+            extra = ([f"≥ {t['min_priority']}"] if t["min_priority"] != "min" else []) + \
+                    ([t["label"]] if t["label"] else [])
+            rows.append((f"t:{t['topic']}", [Text(f"{'✓' if t['enabled'] else '○'}  {t['topic']}",
+                                                  style="" if t["enabled"] else muted),
+                                             Text(" · ".join(extra) or "all priorities", style=muted)]))
+        rows.append(("add", [Text("+  Add a topic…", style=THEME["primary"]), ""]))
+        self.query_one("#ntfy", Table).set_rows(rows)
+        self.query_one("#ntfy-panel").border_subtitle = " running " if svc["active"] else " stopped "
+        self.update_hints()
+
+    @work(thread=True, exclusive=True, group="ntfy-apply")
+    def ntfy_change(self, fn, msg: str = "") -> None:
+        """Guarda ntfy.json, regenera client.yml y reinicia el cliente si estaba corriendo."""
+        try:
+            fn()
+            good, err = ntfy_conf.apply()
+        except OSError as e:
+            good, err = False, str(e)
+        call = self.app.call_from_thread
+        if not good:
+            call(self.app.notify_err, err)
+        elif msg:
+            call(self.app.notify_ok, msg)
+        call(self.paint_ntfy, ntfy_conf.status(), self.ntfy_health)
+
+    def ntfy_topic(self) -> Optional[dict]:
+        if self.pane() != "ntfy":
+            return None
+        key = self.query_one("#ntfy", Table).selected_key() or ""
+        return next((t for t in self.ntfy.get("topics", []) if f"t:{t['topic']}" == key), None)
+
+    def ntfy_topic_form(self, t: Optional[dict]) -> None:
+        old = t["topic"] if t else ""
+        names = {x["topic"] for x in self.ntfy.get("topics", [])} - {old}
+
+        def check(v: dict) -> Optional[str]:
+            if v["topic"] in names:
+                return "That topic is already in the list"
+            return ntfy_conf.valid_topic(v["topic"])
+
+        def done(v: Optional[dict]) -> None:
+            if not v:
+                return
+            new = {"topic": v["topic"], "enabled": v["enabled"] == "on", "min_priority": v["min_priority"],
+                   "label": v["label"].strip()}
+
+            def upd(c: dict) -> None:
+                if old:
+                    c["topics"] = [new if x["topic"] == old else x for x in c["topics"]]
+                else:
+                    c["topics"].append(new)
+            self.ntfy_change(lambda: ntfy_conf.update(upd), msg=f"{new['topic']} saved")
+
+        t = t or {"topic": "", "enabled": True, "min_priority": "min", "label": ""}
+        self.app.push_screen(FormModal("Edit topic" if old else "Subscribe to a topic", [
+            Field("topic", "Topic", t["topic"], placeholder="e.g. homelab-alerts"),
+            Field("enabled", "Notifications", "on" if t["enabled"] else "off",
+                  choices=[("On", "on"), ("Off (keep it in the list)", "off")]),
+            Field("min_priority", "Minimum priority", t["min_priority"],
+                  choices=[(p if p != "min" else "min (every message)", p) for p in ntfy_conf.PRIORITIES]),
+            Field("label", "Title when the message has none", t["label"], placeholder="(the topic name)"),
+        ], hint="ctrl+s save · esc cancel", validate=check), done)
+
+    def ntfy_server_form(self) -> None:
+        cur = self.ntfy.get("auth", "none")
+        cur_user = ntfy_conf.auth_user()
+
+        def check(v: dict) -> Optional[str]:
+            err = ntfy_conf.valid_host(v["host"].strip())
+            if err:
+                return err
+            if v["mode"] == "token" and cur != "token" and not v["token"].strip():
+                return "Paste the access token"
+            if v["mode"] == "user" and not v["user"].strip():
+                return "The user is missing"
+            return None
+
+        def done(v: Optional[dict]) -> None:
+            if not v:
+                return
+
+            def fn() -> None:
+                ntfy_conf.update(lambda c: c.update(host=v["host"].strip().rstrip("/")))
+                if v["mode"] != cur or v["token"] or v["password"] or v["user"].strip() != cur_user:
+                    ntfy_conf.set_auth(v["mode"], token=v["token"].strip(), user=v["user"].strip(),
+                                       password=v["password"])
+            self.ntfy_change(fn, msg="ntfy server saved")
+            self.set_timer(1.5, self.reload_ntfy)
+
+        self.app.push_screen(FormModal("ntfy server", [
+            Field("host", "Server URL", self.ntfy.get("host", ""), placeholder="https://ntfy.example.com"),
+            Field("mode", "Authentication", cur, choices=[("Access token", "token"), ("User + password", "user"),
+                                                         ("None (public topics)", "none")]),
+            Field("token", "Access token", placeholder="(empty = keep the current one)" if cur == "token"
+                  else "tk_…", password=True),
+            Field("user", "User", cur_user),
+            Field("password", "Password", placeholder="(empty = keep the current one)" if cur == "user" else "",
+                  password=True),
+        ], hint="secrets stay only in ~/.config/ntfy/client.yml (600) · ctrl+s save", validate=check), done)
+
+    def action_ntfy_add(self) -> None:
+        if self.pane() == "ntfy":
+            self.ntfy_topic_form(None)
+
+    def action_ntfy_edit(self) -> None:
+        t = self.ntfy_topic()
+        if t:
+            self.ntfy_topic_form(t)
+
+    def action_ntfy_delete(self) -> None:
+        t = self.ntfy_topic()
+        if not t:
+            return
+
+        def done(yes: Optional[bool]) -> None:
+            if yes:
+                self.ntfy_change(lambda: ntfy_conf.update(
+                    lambda c: c.update(topics=[x for x in c["topics"] if x["topic"] != t["topic"]])),
+                    msg=f"{t['topic']} removed")
+        self.app.push_screen(ConfirmModal("Delete topic", f"Stop following {t['topic']} and remove it?"), done)
+
+    def action_ntfy_recent(self) -> None:
+        t = self.ntfy_topic()
+        if t:
+            self.app.notify_ok(f"Reading {t['topic']}…")
+            self.ntfy_recent(t["topic"])
+
+    @work(thread=True, exclusive=True, group="ntfy-recent")
+    def ntfy_recent(self, topic: str) -> None:
+        msgs, err = ntfy_conf.recent(topic)
+        self.app.call_from_thread(self.app.push_screen, TextModal(
+            f"{topic} · last 24 h", ntfy_conf.format_recent(topic, msgs, err), end=False))
+
+    @work(thread=True, exclusive=True, group="ntfy-svc")
+    def ntfy_service(self, on: bool) -> None:
+        good, err = ntfy_conf.set_service(on)
+        if good:
+            self.app.call_from_thread(self.app.notify_ok, "ntfy client started" if on else "ntfy client stopped")
+        else:
+            self.app.call_from_thread(self.app.notify_err, err)
+        st = ntfy_conf.status()
+        self.app.call_from_thread(self.paint_ntfy, st, ntfy_conf.health())
+
+    def ntfy_selected(self, key: str) -> None:
+        if key == "svc" and self.ntfy.get("service", {}).get("installed"):
+            on = not self.ntfy["service"]["active"]
+            msg = ("Start the ntfy client and run it at login?" if on
+                   else "Stop the ntfy client and don't start it at login?")
+            self.app.push_screen(ConfirmModal("ntfy client", msg), lambda yes: yes and self.ntfy_service(on))
+        elif key == "server":
+            self.ntfy_server_form()
+        elif key == "urgency":
+            modes = list(ntfy_conf.URGENCY_MODES)
+            nxt = modes[(modes.index(self.ntfy["urgency"]) + 1) % len(modes)]
+            self.ntfy_change(lambda: ntfy_conf.update(lambda c: c.update(urgency=nxt)),
+                             msg=f"Priority → urgency: {ntfy_conf.URGENCY_MODES[nxt]}")
+        elif key == "preview":
+            rows = [(str(i), [p]) for i, p in enumerate(ntfy_conf.PRIORITIES, 1)]
+            self.app.push_screen(PickModal("Preview a priority", ["Priority"], rows),
+                                 lambda k: k and ntfy_conf.preview(int(k)))
+        elif key == "log":
+            self.app.push_screen(TextModal("ntfy client log", ntfy_conf.log(), end=True))
+        elif key == "add":
+            self.ntfy_topic_form(None)
+        elif key.startswith("t:"):
+            t = self.ntfy_topic()
+            if t:
+                on = not t["enabled"]
+
+                def upd(c: dict) -> None:
+                    for x in c["topics"]:
+                        if x["topic"] == t["topic"]:
+                            x["enabled"] = on
+                self.ntfy_change(lambda: ntfy_conf.update(upd), msg=f"{t['topic']} {'on' if on else 'off'}")
 
     def action_down(self) -> None:
         if isinstance(self.app.focused, Table):
@@ -437,6 +671,8 @@ class NotificationsView(DView):
                 self.app.push_screen(TextModal(n["appname"] or "Notification",
                                                f"{n['summary']}\n\n{n['body']}".strip(), end=False))
             return
+        if event.data_table.id == "ntfy":
+            return self.ntfy_selected(key)
         if event.data_table.id != "dnd":
             return
         if key == "toggle":
