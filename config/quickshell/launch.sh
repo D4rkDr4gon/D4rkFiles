@@ -3,7 +3,7 @@
 # Lo lanza hyprland.lua (exec-once) y Settings al cambiar de modo. En modo tui,
 # o sin Quickshell, no hace nada. Idempotente: si ya hay un daemon, no arranca otro.
 here="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
-[ "$("$here/../scripts/ui-mode.sh")" = gui ] || exit 0
+[ "$("$here/../../scripts/ui-mode.sh")" = gui ] || exit 0
 command -v qs >/dev/null 2>&1 || exit 0
 [ -f "$here/shell.qml" ] || exit 0
 # `qs list` sale 0 aunque no haya daemon (lista instancias muertas): ipc show sí falla.

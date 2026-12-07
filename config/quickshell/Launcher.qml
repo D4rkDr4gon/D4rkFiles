@@ -103,7 +103,7 @@ Scope {
     readonly property var power: [
         { label: "Lock",      sub: "lock the screen",              glyph: "󰌾", cmd: ["bash", dots + "/scripts/lock-screen.sh"], confirm: false },
         { label: "Suspend",   sub: "sleep, keeps the session",     glyph: "󰒲", cmd: ["systemctl", "suspend"], confirm: false },
-        { label: "Log out",   sub: "close the session",            glyph: "󰍃", cmd: [dots + "/hypr/scripts/hypr-dispatch", "exit"], confirm: true },
+        { label: "Log out",   sub: "close the session",            glyph: "󰍃", cmd: [dots + "/config/hypr/scripts/hypr-dispatch", "exit"], confirm: true },
         { label: "Reboot",    sub: "restart the computer",         glyph: "󰜉", cmd: ["systemctl", "reboot"], confirm: true },
         { label: "Power off", sub: "shut down the computer",       glyph: "󰐥", cmd: ["systemctl", "poweroff"], confirm: true, danger: true }
     ]
@@ -186,7 +186,7 @@ Scope {
             finishDmenu(dmIndex ? (r.idx >= 0 ? String(r.idx) : "") : r.label)
             shown = false
         } else if (mode === "workspaces") {
-            runner.command = [dots + "/hypr/scripts/hypr-dispatch", "workspace", r.ws]
+            runner.command = [dots + "/config/hypr/scripts/hypr-dispatch", "workspace", r.ws]
             runner.running = true
             close()
         } else if (r.confirm && pending !== i) {

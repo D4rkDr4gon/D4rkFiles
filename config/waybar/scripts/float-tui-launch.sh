@@ -18,6 +18,11 @@
 
 CLASS="$1"; shift
 TITLE="$1"; shift
+
+# Modo gui (scripts/ui-mode.sh): si la herramienta tiene GUI, se abre ahí y listo;
+# si no, o si la GUI no responde, sigue la TUI de siempre. --drawer: en la GUI sale como
+# cajón desde la barra, debajo del módulo clickeado.
+"${DOTFILES_DIR:-$HOME/.local/share/dotfiles}/scripts/gui-dispatch.sh" "$CLASS" --drawer && exit 0
 COLS="$1"; shift
 ROWS="$1"; shift
 

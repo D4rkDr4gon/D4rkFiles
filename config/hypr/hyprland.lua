@@ -64,6 +64,7 @@ hl.on("hyprland.start", function()
         "$HOME/.local/share/dotfiles/tools/spotify_api.py --autostart", -- spotify_player -d si se prendió en Settings → Spotify (off por defecto)
         "$HOME/.local/share/dotfiles/config/hypr/scripts/hypr-session.py daemon", -- autosave/restauración de ventanas (Settings → Workspaces → Session)
         "systemctl --user start hyprpolkitagent",                      -- agente de polkit (diálogo de contraseña/huella; tema: hyprtoolkit.conf)
+        "$HOME/.local/share/dotfiles/config/quickshell/launch.sh",     -- GUI propia (Quickshell); solo arranca en modo gui (Settings → Appearance → Session mode)
         "hyprshell run",                                               -- overview (Mod+W / swipe 3 dedos arriba) + Alt+Tab con previews; config: config/hyprshell/config.ron
     }
     for _, cmd in ipairs(autostart) do

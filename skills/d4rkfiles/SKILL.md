@@ -124,6 +124,11 @@ shellcheck --severity=warning <scripts tocados>
 nunca `/home/<usuario>`. Probá headless (`app.run_test()` + `save_screenshot`) con `DTUI_KEYMAP`, `XDG_CONFIG_HOME` y
 `XDG_STATE_HOME` apuntando a un directorio temporal. Detalle: `docs/design-system.md#tuis` y `docs/settings.md`.
 
+**Modo GUI** (`~/.config/dotfiles/ui.conf`, Settings → Appearance → Session mode): cada sección tiene además un módulo en
+`tools/gui/sections/<id>.py` (`get/set_value/act`) que dibuja Quickshell (`config/quickshell/`). Paridad total: si cambiás
+una TUI, cambiá su módulo GUI en el mismo cambio. Root sin terminal con `L.root_run` (rootd, una huella). Tras editar un
+módulo: `pkill -f "[b]ridge.py serve"`. Detalle: `docs/gui.md`.
+
 Si agregás un `.tpl`, agregá su salida a `.gitignore`. Si agregás un paquete, va en `install/packages/*.txt`
 (los `*.aur.txt` son del AUR). Si agregás un enlace, en `manifest/links.tsv`. Actualizá `docs/` si el cambio se ve.
 

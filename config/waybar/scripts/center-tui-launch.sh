@@ -11,6 +11,10 @@
 CLASS="$1"; shift
 TITLE="$1"; shift
 
+# Modo gui (scripts/ui-mode.sh): si la herramienta tiene GUI, se abre ahí y listo;
+# si no, o si la GUI no responde, sigue la TUI de siempre.
+"${DOTFILES_DIR:-$HOME/.local/share/dotfiles}/scripts/gui-dispatch.sh" "$CLASS" "$@" && exit 0
+
 if [ -n "$HYPRLAND_INSTANCE_SIGNATURE" ]; then
     EXISTING=$(hyprctl clients -j 2>/dev/null | jq -r --arg c "$CLASS" '[.[] | select(.class==$c)][0].address // empty')
     if [ -n "$EXISTING" ]; then

@@ -29,6 +29,7 @@ declare -A PAGES=(
     [netguard]=Zonas-de-red
     [restic-backup]=Backup-con-restic
     [ntfy]=Notificaciones-push
+    [gui]=Modo-GUI
     [ai-skill]=Skill-de-IA
     [troubleshooting]=Problemas-frecuentes
 )

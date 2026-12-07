@@ -23,6 +23,8 @@
 | `scripts/dmenu.sh` | Menú genérico para scripts: opciones por stdin, la elegida por stdout, en la TUI del lanzador (`-p`, `--placeholder`, `--no-custom`, `--index`) |
 | `scripts/dnd.sh` | No molestar de dunst (drop-in `dunstrc.d/50-dnd.conf`); sin argumentos abre Settings → Notifications |
 | `scripts/ntfy-notify.sh` | Comando del cliente de ntfy por cada mensaje: `notify-send -a ntfy` con urgencia según la prioridad ([ntfy.md](ntfy.md)) |
+| `scripts/ui-mode.sh` | Imprime el modo de sesión (`tui`/`gui`) ([gui.md](gui.md)) |
+| `scripts/gui-dispatch.sh` | Abre una herramienta en la GUI de Quickshell si el modo es gui y tiene GUI; si no, sigue la TUI ([gui.md](gui.md)) |
 | `scripts/setup-sddm-theme.sh` | Instala el tema de login de SDDM |
 | `scripts/wayland/wayvnc-toggle.sh` | Monitor virtual por VNC |
 | `scripts/bluetooth-status.sh` | Ícono de estado de bluetooth (waybar) |
@@ -32,6 +34,7 @@
 | `scripts/wayland/notif-jump.py` | Click del medio en una notificación → enfoca la app que la mandó ([components.md](components.md#notificaciones-y-osds)) |
 | `scripts/check-docs.sh` | Verifica que la documentación no tenga enlaces ni rutas rotas (lo corre el CI) |
 | `scripts/build-wiki.sh` | Genera la [wiki](https://github.com/D4rkDr4gon/D4rkFiles/wiki) a partir de `docs/` |
+| `tools/gui/` | Modo GUI: `bridge.py` (backend de Quickshell), `sections/` (una página por sección), `rootd.py`/`rootshim.py` (root sin terminal), `uimode.py`, `registry.conf` ([gui.md](gui.md)) |
 | `tools/dtui.py` | Base común de las TUIs: paneles, tablas, atajos y popups con el estilo del tema ([design-system.md](design-system.md#tuis)) |
 | `tools/shortcuts_tui.py` | Cheatsheet de atajos (`Super+K`) |
 | `tools/vpn_tui.py` | Panel de VPN de waybar ([customization.md](customization.md#vpn)) |

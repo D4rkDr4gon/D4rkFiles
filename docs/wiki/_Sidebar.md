@@ -12,6 +12,7 @@
 - [[Zonas de red|Zonas-de-red]]
 - [[Backup con restic|Backup-con-restic]]
 - [[Notificaciones push|Notificaciones-push]]
+- [[Modo GUI|Modo-GUI]]
 
 **Personalizar**
 - [[Personalización]]

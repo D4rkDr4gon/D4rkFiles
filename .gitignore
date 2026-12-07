@@ -16,6 +16,7 @@
 /config/hypr/theme.lua
 /config/hypr/hyprtoolkit.conf
 /config/impala/config.toml
+/config/gui/theme.json
 /config/kitty/colors.conf
 /config/lazydocker/config.yml
 /config/lazygit/config.yml

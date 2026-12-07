@@ -52,6 +52,22 @@ la unidad `hyprland-session-init`, los widgets de escritorio y (si están instal
     no trae ningún perfil ni proveedor (ver [customization.md](customization.md#vpn)). Sin perfiles muestra "Sin
     perfiles VPN configurados".
 
+Scripts de `config/waybar/scripts/`:
+
+| Script | Qué hace |
+|---|---|
+| `float-tui-launch.sh <clase> <título> <cols> <filas> <cmd…>` | Popup flotante anclado arriba a la derecha (abre / enfoca / cierra) |
+| `center-tui-launch.sh <clase> <título> <cmd…>` | Ventana centrada tipo diálogo (Settings, lanzador, portapapeles, gastos, Spotify) |
+| `settings-launch.sh`, `launcher-launch.sh [modo]`, `clipboard-launch.sh`, `expenses-launch.sh`, `spotify-launch.sh` | Abren su TUI centrada |
+| `claude-agents-launch.sh`, `modes-launch.sh`, `shortcuts-launch.sh`, `proton-backup-launch.sh`, `hyprmon-launch.sh` | Abren su TUI como popup |
+| `claude-agents-status.py` | Módulo `custom/claude-agents`: uso de los proveedores activos en `~/.config/dotfiles/agents.conf` |
+| `opencode-context.sh` | Contexto usado por cada opencode abierto (lee su base SQLite, solo lectura) |
+| `dnd-status.sh` | Módulo `custom/dnd` |
+| `vpn-status.sh` | Módulo `custom/vpn`: delega en `tools/vpn_tui.py --waybar-status` (sin Textual) |
+| `workspaces.py` | Módulo `custom/workspaces`: delega en `config/hypr/scripts/hypr-workspaces.py` |
+| `workspace-switch.sh next\|prev` | Rueda sobre los workspaces: da la vuelta dentro de los habilitados |
+| `battery-info.sh` | Clic en la batería: notificación con el estado (autodetecta la batería) |
+
 ## Lanzador
 
 `tools/launcher_tui.py`: una sola TUI con la estética de las demás (buscador arriba, lista abajo), que abre
@@ -174,7 +190,8 @@ Settings y el historial del portapapeles (`Mod+V`) también son TUIs
 ## Otras apps tematizadas
 
 Firefox (`userChrome.css`/`userContent.css` en el perfil activo; `--restart-firefox`), HyprFM,
-cliamp, lazygit, lazydocker, impala, hyprshell, GTK 3 (`gtk.css` + `settings.ini`), Thunar.
+cliamp, lazygit, lazydocker, impala, hyprshell, GTK 3 (`config/gtk-3.0/`: `gtk.css` + `settings.ini`, generados de
+sus `.tpl`), Thunar. `config/fastfetch/config.jsonc` es la config de fastfetch (no se tematiza).
 bluetui no tiene tema propio: usa la paleta ANSI de kitty.
 
 ## Skill de IA

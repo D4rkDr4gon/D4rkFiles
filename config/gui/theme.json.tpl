@@ -1,0 +1,20 @@
+{
+  "name": "@name@",
+  "background": "@background@",
+  "foreground": "@foreground@",
+  "muted": "@text_muted@",
+  "primary": "@primary@",
+  "secondary": "@secondary@",
+  "surface0": "@chip_battery@",
+  "surface1": "@chip_bluetooth@",
+  "surface2": "@chip_wlan@",
+  "surface3": "@chip_audio@",
+  "ok": "@status_ok@",
+  "warn": "@status_warn@",
+  "error": "@status_error@",
+  "radius": @radius@,
+  "opacity": @opacity@,
+  "fontUi": "@font_ui_or_mono@",
+  "fontMono": "@font_mono@",
+  "motion": "@animations@"
+}
